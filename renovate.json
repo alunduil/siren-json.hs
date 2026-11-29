@@ -2,15 +2,10 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>alunduil/renovate-config",
-    "github>alunduil/renovate-config:haskell",
-    ":automergeMinor"
+    "github>alunduil/renovate-config:automerge-minor",
+    "github>alunduil/renovate-config:haskell"
   ],
   "packageRules": [
-    {
-      "description": "Semver lets a 0.x minor or patch break. Renovate marks these breaking only under semver-style versioning, not loose or regex.",
-      "matchJsonata": ["isBreaking = true"],
-      "automerge": false
-    },
     {
       "description": "Default versioning never offers four-component PVP versions, and release tags carry a v that mise.toml omits.",
       "matchManagers": ["mise"],
