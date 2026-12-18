@@ -293,7 +293,7 @@ jobs:
   # outside renovate/* branches, and a skipped need fails `results`.
   check-renovate-commits:
     name: Check Renovate branch commits
-    uses: alunduil/renovate-config/.github/workflows/check-renovate-commits.yml@aa45016f34cfb215a46511943ef11e9bf3469439 # main
+    uses: alunduil/renovate-config/.github/workflows/check-renovate-commits.yml@2ecd2080fe7cb0d213c1aef01662e875709bfa05 # main
     permissions:
       contents: read
       pull-requests: read
