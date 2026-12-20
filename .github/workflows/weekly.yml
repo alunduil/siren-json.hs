@@ -198,7 +198,7 @@ jobs:
           lychee --config lychee.toml --no-progress --mode task --format markdown './**/*.md' \
             | tee lychee/out.md "$GITHUB_STEP_SUMMARY"
 
-      - name: Output broken-links report
+      - name: Pass broken-links report to filing job
         id: report
         if: steps.lychee.outcome == 'failure'
         run: |
@@ -214,7 +214,7 @@ jobs:
   file-links-issue:
     name: File broken-links issue
     needs: links
-    # lychee can fail without writing a report, which still needs an issue.
+    # File an issue even when lychee fails without writing a report.
     if: >-
       needs.links.outputs.outcome == 'failure'
       && github.event_name != 'pull_request'
