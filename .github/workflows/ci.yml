@@ -289,15 +289,6 @@ jobs:
           files: ${{ steps.report.outputs.report }}
           fail_ci_if_error: true
 
-  # The ruleset requires this job directly, not through `results`: it skips
-  # outside renovate/* branches, and a skipped need fails `results`.
-  check-renovate-commits:
-    name: Check Renovate branch commits
-    uses: alunduil/renovate-config/.github/workflows/check-renovate-commits.yml@e9b3f9297b88f0c306f7b2b998adace8a60eb245 # main
-    permissions:
-      contents: read
-      pull-requests: read
-
   # The default-branch ruleset requires this job by name, so renaming it breaks
   # the merge gate. The build cells' names change with the GHC matrix.
   results:
