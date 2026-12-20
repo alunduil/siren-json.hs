@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
-      issue: ${{ steps.check.outputs.issue }}
+      body: ${{ steps.check.outputs.body }}
 
     steps:
       - name: Checkout
@@ -100,7 +100,7 @@ jobs:
 
           delimiter=$(openssl rand -hex 16)
           {
-            echo "issue<<$delimiter"
+            echo "body<<$delimiter"
             cat ghc-drift-issue.md
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
@@ -111,7 +111,7 @@ jobs:
     name: File GHC series drift issue
     needs: drift
     if: >-
-      needs.drift.outputs.issue != ''
+      needs.drift.outputs.body != ''
       && github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -123,7 +123,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TITLE: GHC series in tested-with out of date
-          BODY: ${{ needs.drift.outputs.issue }}
+          BODY: ${{ needs.drift.outputs.body }}
           LABELS: infrastructure
         with: &file-or-refresh-issue
           script: |
@@ -167,7 +167,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       outcome: ${{ steps.lychee.outcome }}
-      issue: ${{ steps.compose.outputs.issue }}
+      body: ${{ steps.compose.outputs.body }}
 
     steps:
       - name: Checkout
@@ -208,7 +208,7 @@ jobs:
 
           delimiter=$(openssl rand -hex 16)
           {
-            echo "issue<<$delimiter"
+            echo "body<<$delimiter"
             cat lychee/out.md
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
@@ -230,6 +230,6 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TITLE: Broken links detected
-          BODY: ${{ needs.links.outputs.issue }}
+          BODY: ${{ needs.links.outputs.body }}
           LABELS: documentation
         with: *file-or-refresh-issue
