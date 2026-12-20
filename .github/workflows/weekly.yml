@@ -167,7 +167,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       outcome: ${{ steps.lychee.outcome }}
-      body: ${{ steps.compose.outputs.body }}
+      body: ${{ steps.report.outputs.body }}
 
     steps:
       - name: Checkout
@@ -200,8 +200,8 @@ jobs:
           lychee --config lychee.toml --no-progress --mode task --format markdown './**/*.md' \
             | tee lychee/out.md "$GITHUB_STEP_SUMMARY"
 
-      - name: Compose broken-links issue
-        id: compose
+      - name: Output broken-links report
+        id: report
         if: steps.lychee.outcome == 'failure'
         run: |
           set -euo pipefail
