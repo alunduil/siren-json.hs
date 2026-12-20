@@ -85,7 +85,10 @@ jobs:
 
           [ "$supported" = "$tested" ] && exit 0
 
-          cat > ghc-drift-issue.md <<EOF
+          delimiter=$(openssl rand -hex 16)
+          {
+            echo "body<<$delimiter"
+            cat <<EOF
           \`tested-with\` should list every GHC major series upstream
           hasn't end-of-lifed (policy: alunduil/collection-json.hs#141).
 
@@ -97,11 +100,6 @@ jobs:
           Update \`tested-with\`, then bump per PVP (CI/packaging-only is a
           patch).
           EOF
-
-          delimiter=$(openssl rand -hex 16)
-          {
-            echo "body<<$delimiter"
-            cat ghc-drift-issue.md
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
