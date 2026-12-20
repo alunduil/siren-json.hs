@@ -85,13 +85,7 @@ jobs:
 
           [ "$supported" = "$tested" ] && exit 0
 
-          # create-an-issue reads the title and labels from front matter.
           cat > ghc-drift-issue.md <<EOF
-          ---
-          title: GHC series in tested-with out of date
-          labels:
-            - infrastructure
-          ---
           \`tested-with\` should list every GHC major series upstream
           hasn't end-of-lifed (policy: alunduil/collection-json.hs#141).
 
@@ -125,24 +119,54 @@ jobs:
       issues: write
 
     steps:
-      - name: Write drift issue
-        env:
-          ISSUE: ${{ needs.drift.outputs.issue }}
-        run: printf '%s\n' "$ISSUE" > ghc-drift-issue.md
-
       - name: File or refresh drift issue
-        uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          filename: ghc-drift-issue.md
-          update_existing: true
+          TITLE: GHC series in tested-with out of date
+          BODY: ${{ needs.drift.outputs.issue }}
+          LABELS: infrastructure
+        with: &file-or-refresh-issue
+          script: |
+            // GitHub rejects longer issue bodies.
+            const MAX_BODY_LENGTH = 65_536;
+
+            const title = process.env.TITLE;
+            const labels = process.env.LABELS.split(',').map((label) => label.trim());
+            const body = process.env.BODY.slice(0, MAX_BODY_LENGTH);
+
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              { ...context.repo, state: 'open', per_page: 100 },
+            );
+            // The API also lists pull requests. A looser title match could
+            // overwrite an unrelated issue.
+            const report = openIssues.find(
+              (issue) => !issue.pull_request && issue.title === title,
+            );
+
+            if (report) {
+              await github.rest.issues.update({
+                ...context.repo,
+                issue_number: report.number,
+                body,
+              });
+              core.info(`Updated issue #${report.number}`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                ...context.repo,
+                title,
+                body,
+                labels,
+              });
+              core.info(`Created issue #${created.number}`);
+            }
 
   links:
     name: Check links
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
+      outcome: ${{ steps.lychee.outcome }}
       issue: ${{ steps.compose.outputs.issue }}
 
     steps:
@@ -176,35 +200,25 @@ jobs:
           lychee --config lychee.toml --no-progress --mode task --format markdown './**/*.md' \
             | tee lychee/out.md "$GITHUB_STEP_SUMMARY"
 
-      # create-an-issue reads the title and labels from front matter, which
-      # lychee's report has no way to carry.
       - name: Compose broken-links issue
         id: compose
         if: steps.lychee.outcome == 'failure'
         run: |
           set -euo pipefail
 
-          cat > broken-links-issue.md <<'EOF'
-          ---
-          title: Broken links detected
-          labels:
-            - documentation
-          ---
-          EOF
-          cat lychee/out.md >> broken-links-issue.md
-
           delimiter=$(openssl rand -hex 16)
           {
             echo "issue<<$delimiter"
-            cat broken-links-issue.md
+            cat lychee/out.md
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
   file-links-issue:
     name: File broken-links issue
     needs: links
+    # lychee can fail without writing a report, which still needs an issue.
     if: >-
-      needs.links.outputs.issue != ''
+      needs.links.outputs.outcome == 'failure'
       && github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -212,15 +226,10 @@ jobs:
       issues: write
 
     steps:
-      - name: Write broken-links issue
-        env:
-          ISSUE: ${{ needs.links.outputs.issue }}
-        run: printf '%s\n' "$ISSUE" > broken-links-issue.md
-
       - name: File or refresh broken-links issue
-        uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          filename: broken-links-issue.md
-          update_existing: true
+          TITLE: Broken links detected
+          BODY: ${{ needs.links.outputs.issue }}
+          LABELS: documentation
+        with: *file-or-refresh-issue
